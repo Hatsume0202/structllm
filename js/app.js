@@ -95,7 +95,7 @@ const App = {
     document.getElementById('btn-generate-prompt')
       ?.addEventListener('click', function () { App.generatePrompt(); });
     document.getElementById('btn-copy-prompt')
-      ?.addEventListener('click', function () { App.copyToClipboard('generated-prompt'); });
+      ?.addEventListener('click', function (e) { App.copyToClipboard('generated-prompt', e); });
     document.getElementById('output-format')
       ?.addEventListener('change', function () { App._updateCharCount(); });
     document.getElementById('system-prompt-input')
@@ -109,7 +109,7 @@ const App = {
     document.getElementById('btn-get-suggestions')
       ?.addEventListener('click', function () { App.getSuggestions(); });
     document.getElementById('btn-copy-fixed')
-      ?.addEventListener('click', function () { App.copyToClipboard('fixed-output'); });
+      ?.addEventListener('click', function (e) { App.copyToClipboard('fixed-output', e); });
 
     // Interactive Demo
     document.getElementById('btn-run-demo')
@@ -465,7 +465,7 @@ const App = {
       html += '    <div class="code-area" style="max-height:400px;">' + App._escapeHtml(JSON.stringify(App._demoFixedData, null, 2)) + '</div>';
       html += '  </div>';
       html += '  <div class="card-footer">';
-      html += '    <button class="btn btn-sm btn-secondary" onclick="document.getElementById(\'llm-output\').value = App._escapeHtml(JSON.stringify(App._demoFixedData, null, 2)); App.switchTab(\'validator\')">Send to Validator</button>';
+      html += '    <button class="btn btn-sm btn-secondary" onclick="document.getElementById(\'llm-output\').value = JSON.stringify(App._demoFixedData, null, 2); App.switchTab(\'validator\')">Send to Validator</button>';
       html += '  </div>';
       html += '</div>';
     }
@@ -598,8 +598,7 @@ const App = {
 
     var json = JSON.stringify(data, null, 2);
 
-    // Introduce common LLM errors:
-    // 1. Single quotes instead of double quotes for one string value
+    // 1. Replace first double-quoted string value with single quotes
     json = json.replace(/: "([^"]+)"/, function (match, p1) {
       if (p1.indexOf('"') === -1) {
         return ": '" + p1 + "'";
@@ -607,12 +606,20 @@ const App = {
       return match;
     });
 
-    // 2. Python-style boolean
-    json = json.replace(/: true/, ': True');
-    json = json.replace(/: false/, ': False');
+    // 2. Use Python-style booleans (True/False instead of true/false)
+    json = json.replace(/: true/g, ': True');
+    json = json.replace(/: false/g, ': False');
 
-    // 3. Trailing comma
-    json = json.replace(/\n\s*"([^"]+)"\n\s*\}/, '\n  "$1",\n}');
+    // 3. Add trailing comma before the final closing brace
+    var lines = json.split('\n');
+    for (var i = lines.length - 2; i >= 1; i--) {
+      var trimmed = lines[i].trim();
+      if (trimmed && !trimmed.endsWith(',') && !trimmed.endsWith('[') && !trimmed.endsWith('{')) {
+        lines[i] = lines[i] + ',';
+        break;
+      }
+    }
+    json = lines.join('\n');
 
     return json;
   },
@@ -636,31 +643,39 @@ const App = {
   /**
    * Copy the text content of an element to the clipboard.
    * @param {string} elementId - ID of the element whose text to copy
+   * @param {Event} [event] - Optional click event to identify triggering button
    */
-  copyToClipboard(elementId) {
+  copyToClipboard(elementId, event) {
     var el = document.getElementById(elementId);
     if (!el) return;
     var text = el.textContent || el.innerText || '';
     if (!text) return;
 
+    var triggerBtn = event && event.target
+      ? (event.target.closest ? event.target.closest('.copy-btn') : event.target)
+      : null;
+
+    function flashCopied(btn) {
+      if (!btn) return;
+      var originalText = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(function () {
+        btn.textContent = originalText;
+        btn.classList.remove('copied');
+      }, 1500);
+    }
+
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
-        // Flash success on the copy button
-        var buttons = document.querySelectorAll('.copy-btn');
-        buttons.forEach(function (b) {
-          var originalText = b.textContent;
-          b.textContent = 'Copied!';
-          b.classList.add('copied');
-          setTimeout(function () {
-            b.textContent = originalText;
-            b.classList.remove('copied');
-          }, 1500);
-        });
+        flashCopied(triggerBtn);
       }).catch(function () {
         App._fallbackCopy(text);
+        flashCopied(triggerBtn);
       });
     } else {
       App._fallbackCopy(text);
+      flashCopied(triggerBtn);
     }
   },
 

@@ -1160,13 +1160,62 @@ pre code {
 [data-theme="dark"] .cm-s-default .cm-link { color: #89b4fa; }
 [data-theme="dark"] .cm-s-default .cm-error { color: #f38ba8; }
 
+/* ----- Error/Suggestion List Items ----- */
+.error-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.25rem;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  border-left: 3px solid var(--error);
+  transition: background-color var(--transition);
+}
+.error-severity {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.error-severity.error {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+.error-severity.warning {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+.error-path {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  min-width: 100px;
+  flex-shrink: 0;
+}
+.error-msg-text {
+  flex: 1;
+  word-break: break-word;
+}
+
+/* Margin helpers */
+.mt-8 { margin-top: 0.5rem; }
+.mt-16 { margin-top: 1rem; }
+.mb-16 { margin-bottom: 1rem; }
+
 /* ----- Utility ----- */
 .hidden {
   display: none !important;
 }
 
 /* Smooth theme transition on all themed elements */
-.header, .card, .tab-nav, .tab-btn, .textarea, .select, .btn, alert, pre, code,
+.header, .card, .tab-nav, .tab-btn, .textarea, .select, .btn, .alert, pre, code,
 .footer, .workflow-step, .workflow-step-item, .badge, .cm-editor-wrapper, .cm-gutters,
 .CodeMirror, .code-area, .code-header {
   transition: background-color var(--transition), color var(--transition),
