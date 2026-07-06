@@ -1,139 +1,215 @@
-"""Examples of various prompt generation scenarios."""
-from structllm import PromptGenerator
+"""Examples of prompt generation with various schema configurations."""
+from __future__ import annotations
+
+import json
+from structllm import PromptGenerator, SchemaDefinition
 
 
-def main():
-    generator = PromptGenerator()
-
-    # Example 1: Simple object schema
-    print("=" * 60)
-    print("Example 1: Simple Object Schema")
-    print("=" * 60)
-    person_schema = {
+def simple_object_schema(generator: PromptGenerator) -> None:
+    """Demonstrate prompt generation with a simple object schema (JSON format)."""
+    print("=== 1. Simple Object Schema (JSON format) ===")
+    schema = {
         "type": "object",
         "properties": {
-            "name": {"type": "string", "description": "Person's full name"},
-            "age": {"type": "integer", "minimum": 0, "maximum": 150},
-            "email": {"type": "string", "format": "email"},
+            "name": {"type": "string", "description": "The person's name"},
+            "age": {"type": "integer", "minimum": 0},
         },
-        "required": ["name", "email"],
+        "required": ["name"],
     }
     prompt = generator.generate(
-        person_schema,
-        system_prompt="Extract personal information from the user's message.",
-        output_format="json",
+        schema,
+        system_prompt="Extract person info from text.",
     )
-    print(prompt[:600])
-    print("..." + "\n")
+    print(prompt)
+    print()
 
-    # Example 2: Nested schema with arrays
-    print("=" * 60)
-    print("Example 2: Nested Schema with Arrays")
-    print("=" * 60)
-    product_schema = {
+
+def nested_schema_with_arrays(generator: PromptGenerator) -> None:
+    """Demonstrate prompt generation with nested objects and arrays."""
+    print("=== 2. Nested Schema with Arrays (JSON format) ===")
+    schema_nested = {
         "type": "object",
         "properties": {
-            "product_name": {"type": "string", "description": "Product name"},
-            "price": {"type": "number", "minimum": 0},
-            "tags": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Product tags",
-            },
-            "reviews": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "user": {"type": "string"},
-                        "rating": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 5,
-                        },
-                        "comment": {"type": "string"},
-                    },
-                    "required": ["user", "rating"],
+            "title": {"type": "string"},
+            "tags": {"type": "array", "items": {"type": "string"}},
+            "metadata": {
+                "type": "object",
+                "properties": {
+                    "author": {"type": "string"},
+                    "version": {"type": "integer"},
                 },
+                "required": ["author"],
             },
         },
-        "required": ["product_name", "price"],
+        "required": ["title", "metadata"],
     }
-    prompt = generator.generate(
-        product_schema,
-        system_prompt="Extract product information from the product description.",
-        examples=[
-            {
-                "input": "Apple iPhone 15, $999, electronics, phone, 5 stars by John",
-                "output": {
-                    "product_name": "iPhone 15",
-                    "price": 999.0,
-                    "tags": ["electronics", "phone"],
-                    "reviews": [{"user": "John", "rating": 5}],
-                },
-            }
-        ],
-        output_format="json",
-    )
-    print(prompt[:600])
-    print("..." + "\n")
+    prompt = generator.generate(schema_nested)
+    print(prompt)
+    print()
 
-    # Example 3: YAML format
-    print("=" * 60)
-    print("Example 3: YAML Output Format")
-    print("=" * 60)
-    config_schema = {
+
+def yaml_format(generator: PromptGenerator) -> None:
+    """Demonstrate prompt generation with YAML output format."""
+    print("=== 3. YAML Format ===")
+    schema = {
         "type": "object",
         "properties": {
-            "host": {"type": "string"},
-            "port": {"type": "integer", "minimum": 1, "maximum": 65535},
-            "debug": {"type": "boolean"},
+            "name": {"type": "string"},
+            "age": {"type": "integer", "minimum": 0},
         },
-        "required": ["host", "port"],
+        "required": ["name"],
     }
-    prompt = generator.generate(
-        config_schema,
-        system_prompt="Convert the user's server configuration request to YAML.",
-        output_format="yaml",
-    )
-    print(prompt[:600])
-    print("..." + "\n")
+    prompt = generator.generate(schema, output_format="yaml")
+    print(prompt)
+    print()
 
-    # Example 4: XML format
-    print("=" * 60)
-    print("Example 4: XML Output Format")
-    print("=" * 60)
-    prompt = generator.generate(
-        person_schema,
-        system_prompt="Extract personal information.",
-        output_format="xml",
-    )
-    print(prompt[:600])
-    print("..." + "\n")
 
-    # Example 5: User prompt generation
-    print("=" * 60)
-    print("Example 5: User Prompt Generation")
-    print("=" * 60)
+def xml_format(generator: PromptGenerator) -> None:
+    """Demonstrate prompt generation with XML output format."""
+    print("=== 4. XML Format ===")
+    schema = {
+        "type": "object",
+        "properties": {
+            "name": {"type": "string"},
+            "age": {"type": "integer", "minimum": 0},
+        },
+        "required": ["name"],
+    }
+    prompt = generator.generate(schema, output_format="xml")
+    print(prompt)
+    print()
+
+
+def user_prompt_generation(generator: PromptGenerator) -> None:
+    """Demonstrate user prompt generation."""
+    print("=== 5. User Prompt Generation ===")
+    schema = {
+        "type": "object",
+        "properties": {
+            "name": {"type": "string"},
+            "age": {"type": "integer", "minimum": 0},
+        },
+        "required": ["name"],
+    }
     user_prompt = generator.generate_user_prompt(
-        "My name is Bob and I'm 35 years old. My email is bob@example.com.",
-        person_schema,
+        "My name is Alice and I am 30 years old.",
+        schema,
     )
     print(user_prompt)
     print()
 
-    # Example 6: Empty schema
-    print("=" * 60)
-    print("Example 6: Empty Schema")
-    print("=" * 60)
-    prompt = generator.generate(
-        {"type": "object", "properties": {}},
-        system_prompt="Extract any information.",
-    )
-    print(prompt[:400])
-    print("..." + "\n")
 
+def empty_schema(generator: PromptGenerator) -> None:
+    """Demonstrate prompt generation with an empty schema."""
+    print("=== 6. Empty Schema ===")
+    empty_schema_def: dict = {"type": "object", "properties": {}}
+    prompt = generator.generate(empty_schema_def)
+    print(prompt)
+    print()
+
+
+def schema_with_constraints(generator: PromptGenerator) -> None:
+    """Demonstrate prompt generation with various constraints."""
+    print("=== 7. Schema with Constraints ===")
+    constrained_schema = {
+        "type": "object",
+        "properties": {
+            "code": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 10,
+                "pattern": "^[A-Z]+$",
+            },
+            "score": {"type": "number", "minimum": 0, "maximum": 100},
+            "active": {"type": "boolean"},
+        },
+        "required": ["code", "score"],
+    }
+    prompt = generator.generate(
+        constrained_schema,
+        system_prompt="Validate test results.",
+    )
+    print(prompt)
+    print()
+
+
+def schema_with_enum(generator: PromptGenerator) -> None:
+    """Demonstrate prompt generation with enum values and examples."""
+    print("=== 8. Schema with Enum ===")
+    enum_schema = {
+        "type": "object",
+        "properties": {
+            "status": {
+                "type": "string",
+                "enum": ["pending", "active", "inactive", "archived"],
+            },
+            "priority": {"type": "integer", "enum": [1, 2, 3]},
+        },
+        "required": ["status"],
+    }
+    prompt = generator.generate(
+        enum_schema,
+        examples=[
+            {
+                "input": "set status to pending with high priority",
+                "output": {"status": "pending", "priority": 1},
+            },
+        ],
+    )
+    print(prompt)
+    print()
+
+
+def schema_definition_export() -> None:
+    """Demonstrate SchemaDefinition export capabilities."""
+    print("=== 9. Schema Definition Export ===")
+    schema = {
+        "type": "object",
+        "properties": {
+            "name": {"type": "string"},
+            "count": {"type": "integer"},
+        },
+        "required": ["name"],
+    }
+    sd = SchemaDefinition(schema)
+    print("To dict:", sd.to_dict())
+    print()
+    print("To JSON:")
+    print(sd.to_json())
+    print()
+    try:
+        print("To YAML:")
+        print(sd.to_yaml())
+    except ImportError:
+        print("PyYAML not installed, skipping YAML export.")
+    print()
+
+
+def main() -> None:
+    """Run all prompt generation examples."""
+    generator = PromptGenerator()
+
+    demonstrations = [
+        ("Simple Object Schema", lambda: simple_object_schema(generator)),
+        ("Nested Schema with Arrays", lambda: nested_schema_with_arrays(generator)),
+        ("YAML Format", lambda: yaml_format(generator)),
+        ("XML Format", lambda: xml_format(generator)),
+        ("User Prompt Generation", lambda: user_prompt_generation(generator)),
+        ("Empty Schema", lambda: empty_schema(generator)),
+        ("Schema with Constraints", lambda: schema_with_constraints(generator)),
+        ("Schema with Enum", lambda: schema_with_enum(generator)),
+        ("Schema Definition Export", schema_definition_export),
+    ]
+
+    for i, (title, demo) in enumerate(demonstrations, 1):
+        print("=" * 60)
+        print(f"Demo {i}: {title}")
+        print("=" * 60)
+        demo()
+
+    print(f"\n{'=' * 60}")
     print("All prompt generation examples completed!")
+    print(f"{'=' * 60}")
 
 
 if __name__ == "__main__":
