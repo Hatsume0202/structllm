@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StructLLM - Structured Output Generation for LLMs</title>
+
+  <!-- CodeMirror 5 CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.css">
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/javascript/javascript.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container header-inner">
+      <div class="logo">
+        <h1>StructLLM</h1>
+        <span class="tagline">Structured Output Generation for LLMs</span>
+      </div>
+      <div class="header-actions">
+        <a href="https://github.com/structllm/structllm" class="btn btn-secondary btn-sm" target="_blank" rel="noopener">GitHub</a>
+        <button id="themeToggle" class="btn btn-icon" aria-label="Toggle theme">
+          <span class="theme-icon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Tab Navigation -->
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-btn active" data-tab="schema-editor" role="tab" aria-selected="true">Schema Editor</button>
+      <button class="tab-btn" data-tab="prompt-generator" role="tab" aria-selected="false">Prompt Generator</button>
+      <button class="tab-btn" data-tab="validator" role="tab" aria-selected="false">Validator &amp; Fixer</button>
+      <button class="tab-btn" data-tab="interactive-demo" role="tab" aria-selected="false">Interactive Demo</button>
+    </nav>
+
+    <!-- ===================== Schema Editor Tab ===================== -->
+    <section id="schema-editor-panel" class="tab-panel active" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Schema Editor</h2>
+          <div class="card-actions">
+            <button id="btn-load-example" class="btn btn-secondary btn-sm">Load Example</button>
+            <button id="btn-format-schema" class="btn btn-secondary btn-sm">Format JSON</button>
+            <button id="btn-validate-schema" class="btn btn-primary btn-sm">Validate Schema</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label for="schema-input">JSON Schema:</label>
+            <textarea id="schema-input" class="textarea code-input" rows="18" placeholder='Enter your JSON Schema here...'>{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Product",
+  "description": "A product in the catalog",
+  "type": "object",
+  "properties": {
+    "id": { "type": "integer", "description": "Unique identifier" },
+    "name": { "type": "string", "description": "Product name", "minLength": 1 },
+    "price": { "type": "number", "description": "Product price", "minimum": 0 },
+    "inStock": { "type": "boolean", "description": "Whether in stock" },
+    "category": { "type": "string", "enum": ["Electronics", "Clothing", "Food", "Books"] },
+    "tags": { "type": "array", "description": "Product tags", "items": { "type": "string" } }
+  },
+  "required": ["id", "name", "price", "category"]
+}</textarea>
+          </div>
+          <div id="schema-error" class="schema-status success-msg"><strong>Schema is valid</strong> &check;</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Prompt Generator Tab ===================== -->
+    <section id="prompt-generator-panel" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Prompt Generator</h2>
+          <div class="card-actions">
+            <label for="output-format" style="font-size:0.85rem;font-weight:400;margin:0;">Output format:</label>
+            <select id="output-format" class="select">
+              <option value="json">JSON</option>
+              <option value="yaml">YAML</option>
+              <option value="xml">XML</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label for="system-prompt-input">System Prompt (optional):</label>
+            <textarea id="system-prompt-input" class="textarea" rows="3" placeholder="Enter a custom system prompt or leave blank for auto-generated..."></textarea>
+            <div class="form-hint">Leave empty to use the default structured output prompt.</div>
+          </div>
+          <div class="form-group">
+            <label for="few-shot-examples">Few-Shot Examples (optional):</label>
+            <textarea id="few-shot-examples" class="textarea" rows="4" placeholder='Paste JSON examples, one per line or as an array...'>[
+  { "input": "Add a new electronics product", "output": { "id": 1, "name": "Wireless Mouse", "price": 29.99, "inStock": true, "category": "Electronics", "tags": ["mouse", "wireless"] } }
+]</textarea>
+            <div class="form-hint">Provide example input/output pairs to guide the LLM.</div>
+          </div>
+          <button id="btn-generate-prompt" class="btn btn-primary btn-lg">Generate Prompt</button>
+          <div id="prompt-result" class="result-area"></div>
+          <div id="generated-prompt-wrapper" style="display:none;">
+            <div class="code-header">
+              <span>Generated Prompt</span>
+              <span><span id="char-count" class="char-count" style="margin:0;display:inline;">0 characters</span> &nbsp; <button id="btn-copy-prompt" class="copy-btn">Copy to Clipboard</button></span>
+            </div>
+            <div id="generated-prompt" class="code-area" style="max-height:500px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Validator & Fixer Tab ===================== -->
+    <section id="validator-panel" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Validator &amp; Fixer</h2>
+          <div class="card-actions">
+            <span id="error-count-badge" class="badge badge-info" style="display:none;">0 errors</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label for="llm-output">LLM Output (JSON):</label>
+            <textarea id="llm-output" class="textarea code-input" rows="10" placeholder='Paste LLM output JSON here to validate or fix...'>{"id": 1, "name": "Wireless Mouse", "price": 29.99, "inStock": true, "category": "Electronics"}</textarea>
+            <div class="form-hint">Paste the JSON output from your LLM to validate against the schema or auto-fix common issues.</div>
+          </div>
+          <div class="flex-row">
+            <button id="btn-validate-output" class="btn btn-primary">Validate</button>
+            <button id="btn-auto-fix" class="btn btn-secondary">Auto-Fix</button>
+            <button id="btn-get-suggestions" class="btn btn-secondary">Get Suggestions</button>
+          </div>
+          <div id="validation-errors" class="result-area"></div>
+          <div id="fixed-output-wrapper" style="display:none;" class="mt-16">
+            <div class="code-header">
+              <span>Fixed Output</span>
+              <button id="btn-copy-fixed" class="copy-btn">Copy to Clipboard</button>
+            </div>
+            <div id="fixed-output" class="code-area"></div>
+          </div>
+          <div id="fix-suggestions" class="result-area mt-16"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Interactive Demo Tab ===================== -->
+    <section id="interactive-demo-panel" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Interactive Demo</h2>
+          <p class="text-muted">Full pipeline: Schema &rarr; Prompt &rarr; Mock Output &rarr; Validate &rarr; Fix</p>
+        </div>
+        <div class="card-body">
+          <p style="margin-bottom:1rem;">This demo runs the complete StructLLM workflow in sequence. Define your schema in the <strong>Schema Editor</strong> tab first, then click <strong>Run Full Demo</strong> below.</p>
+          <button id="btn-run-demo" class="btn btn-primary btn-lg">Run Full Demo</button>
+          <div id="demo-result" class="result-area mt-16"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-links">
+        <a href="https://github.com/structllm/structllm" target="_blank" rel="noopener">GitHub</a>
+        <a href="#" onclick="document.querySelector('[data-tab=schema-editor]').click()">Get Started</a>
+      </div>
+      <p>StructLLM &mdash; Structure your LLM outputs with JSON Schema.</p>
+    </div>
+  </footer>
+
+  <script src="js/theme.js"></script>
+  <script src="js/prompt-generator.js"></script>
+  <script src="js/validator.js"></script>
+  <script src="js/schema-editor.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
